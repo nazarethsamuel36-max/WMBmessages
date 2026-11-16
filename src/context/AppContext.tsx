@@ -164,6 +164,9 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // Load messages once on mount
   useEffect(() => {
     preloadSearchIndex();
+    if (typeof document !== "undefined" && "fonts" in document) {
+      document.fonts.load("50px \"Noto Serif\"");
+    }
     getMessages()
       .then(msgs => dispatch({ type: 'SET_MESSAGES', payload: msgs }))
       .catch(err => console.error('[AppContext] loadMessages failed:', err));
@@ -179,7 +182,11 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     if (index !== current.currentMessageIndex) {
       if (typeof document !== 'undefined' && 'fonts' in document) {
+        try {
+        await document.fonts.load("50px \"Noto Serif\"");
+      } catch {
         await document.fonts.ready;
+      }
       }
       const result = await getParagraphs(msg.id);
       const parsed = parseSermonToSlides({

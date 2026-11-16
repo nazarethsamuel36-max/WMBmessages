@@ -64,9 +64,12 @@ export const PresentationPage: React.FC = () => {
     };
   }, []);
 
-  // Set the page background class
+  // Set the page background class and ensure presentation font is ready
   useEffect(() => {
     document.body.className = 'overlay-body-transparent';
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      document.fonts.load('50px "Noto Serif"');
+    }
     return () => {
       document.body.className = '';
     };
