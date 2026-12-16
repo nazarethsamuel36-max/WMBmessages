@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { findBestSearchMatch, findMatchSlideIndex } from '../utils/textNormalizer';
+import { findMatchingSlideIndex } from '../parser/textRenderer';
 
 export const ReaderWorkspace: React.FC = () => {
-  const { state, selectReading, toggleLive, addToSetlist } = useApp();
+  const { state, selectReading, toggleLive } = useApp();
   const { activeWorkspace, paragraphs, reading, readingNavigationId, live, isLive, currentMessageIndex, readerHighlightQuery, readerHighlightParagraphNo } = state;
 
   // Split text into [plain, match, plain, ...] segments for <mark> highlighting
@@ -28,11 +29,19 @@ export const ReaderWorkspace: React.FC = () => {
       text: string;
       slideNumber: number;
       totalSlides: number;
+      pjSlideNumber: number;
+      pjTotalSlides: number;
     }> = [];
 
     paragraphs.forEach((para, pi) => {
+      const pjSlides = para.projectorSlides;
+      const pjTotal = pjSlides?.length || 1;
+
       if (para.slides && para.slides.length > 0) {
         para.slides.forEach((slide, si) => {
+          const pjIdx = pjSlides && pjSlides.length > 0
+            ? findMatchingSlideIndex(pjSlides, slide.startWord ?? 0)
+            : 0;
           items.push({
             pi,
             si,
@@ -40,6 +49,8 @@ export const ReaderWorkspace: React.FC = () => {
             text: slide.lines.join('\n'),
             slideNumber: si + 1,
             totalSlides: para.slides?.length || 1,
+            pjSlideNumber: pjIdx + 1,
+            pjTotalSlides: pjTotal,
           });
         });
       } else {
@@ -50,12 +61,53 @@ export const ReaderWorkspace: React.FC = () => {
           text: para.text,
           slideNumber: 1,
           totalSlides: 1,
+          pjSlideNumber: 1,
+          pjTotalSlides: pjTotal,
         });
       }
     });
 
     return items;
   }, [paragraphs]);
+
+  const projectorGroups = React.useMemo(() => {
+    const groups: Array<{
+      key: string;
+      pi: number;
+      paragraphNum: number;
+      pjSlideNumber: number;
+      pjTotalSlides: number;
+      items: Array<(typeof displayItems)[number] & { globalIdx: number }>;
+    }> = [];
+
+    displayItems.forEach((item, globalIdx) => {
+      const key = `${item.pi}-${item.pjSlideNumber}`;
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) {
+        last.items.push({ ...item, globalIdx });
+      } else {
+        groups.push({
+          key,
+          pi: item.pi,
+          paragraphNum: item.paragraphNum,
+          pjSlideNumber: item.pjSlideNumber,
+          pjTotalSlides: item.pjTotalSlides,
+          items: [{ ...item, globalIdx }],
+        });
+      }
+    });
+
+    return groups;
+  }, [displayItems]);
+
+  const livePjSlideNumber = React.useMemo(() => {
+    if (!isLive || live.messageIndex !== currentMessageIndex || live.paragraphIndex < 0) return -1;
+    const livePara = paragraphs[live.paragraphIndex];
+    const liveLtSlide = livePara?.slides?.[live.slideIndex];
+    const pjSlides = livePara?.projectorSlides;
+    if (!livePara || !liveLtSlide || !pjSlides || pjSlides.length === 0) return 1;
+    return findMatchingSlideIndex(pjSlides, liveLtSlide.startWord ?? 0) + 1;
+  }, [isLive, live, currentMessageIndex, paragraphs]);
 
   const highlightParagraphIndex = readerHighlightParagraphNo === null
     ? -1
@@ -111,47 +163,54 @@ export const ReaderWorkspace: React.FC = () => {
             <p>Select a message from the Search tab to start reading</p>
           </div>
         ) : (
-          displayItems.map((item, idx) => {
-            const isReadingSlide = item.pi === reading.paragraphIndex && item.si === reading.slideIndex;
-            const isLiveSlide = isLive && item.pi === live.paragraphIndex && item.si === live.slideIndex && live.messageIndex === currentMessageIndex;
-
-            // Formulate label e.g. "¶ 2 (1/2)" or "¶ 2"
-            const label = item.totalSlides > 1
-              ? `¶ ${item.paragraphNum} (${item.slideNumber}/${item.totalSlides})`
-              : `¶ ${item.paragraphNum}`;
+          projectorGroups.map((group) => {
+            const isGroupPjLive =
+              isLive &&
+              group.pi === live.paragraphIndex &&
+              live.messageIndex === currentMessageIndex &&
+              group.pjSlideNumber === livePjSlideNumber;
 
             return (
               <div
-                key={idx}
-                id={`slide-card-${idx}`}
-                className={`para-card ${isReadingSlide ? 'is-reading' : ''} ${isLiveSlide ? 'is-live' : ''}`}
-                onClick={() => { console.log('CARD CLICKED pi=' + item.pi + ' si=' + item.si); toggleLive(item.pi, item.si); }}
+                key={group.key}
+                className={`pj-group-box ${isGroupPjLive ? 'is-pj-live' : ''}`}
               >
-                {/* Paragraph/Slide Header */}
-                <div className="para-card-header">
-                  <div className="para-label">
-                    <div className="para-state-dot" style={{ backgroundColor: isLiveSlide ? 'var(--green)' : undefined, boxShadow: isLiveSlide ? '0 0 5px var(--green)' : undefined }}></div>
-                    <span className="para-num" style={{ color: isLiveSlide ? 'var(--green)' : undefined }}>{label}</span>
-                  </div>
-                  <div className="para-actions">
-                    <button
-                      className="btn-add-setlist"
-                      title="Add to List"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        addToSetlist(item.pi);
-                      }}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
+                <div className="pj-group-slides">
+                  {group.items.map((item) => {
+                    const isReadingSlide = item.pi === reading.paragraphIndex && item.si === reading.slideIndex;
+                    const isLiveSlide = isLive && item.pi === live.paragraphIndex && item.si === live.slideIndex && live.messageIndex === currentMessageIndex;
 
-                {/* RESPONSIVE text - slide lines formatted naturally */}
-                <div className="para-text" style={{ color: isLiveSlide ? 'var(--green)' : undefined }}>
-                  {item.pi === highlightParagraphIndex && item.si === highlightSlideIndex
-                    ? renderHighlighted(item.text)
-                    : item.text}
+                    const label = item.totalSlides > 1
+                      ? `¶ ${item.paragraphNum} (${item.slideNumber}/${item.totalSlides})`
+                      : `¶ ${item.paragraphNum}`;
+
+                    return (
+                      <div
+                        key={item.globalIdx}
+                        id={`slide-card-${item.globalIdx}`}
+                        className={`para-card ${isReadingSlide ? 'is-reading' : ''} ${isLiveSlide ? 'is-live' : ''}`}
+                        onClick={() => { console.log('CARD CLICKED pi=' + item.pi + ' si=' + item.si); toggleLive(item.pi, item.si); }}
+                      >
+                        <div className="para-text para-text-inline" style={{ color: isLiveSlide ? 'var(--green)' : undefined }}>
+                          <span className="para-inline-anchor">
+                            <span
+                              className="para-state-dot"
+                              style={{
+                                backgroundColor: isLiveSlide ? 'var(--green)' : undefined,
+                                boxShadow: isLiveSlide ? '0 0 5px var(--green)' : undefined,
+                              }}
+                            />
+                            <span className="para-num" style={{ color: isLiveSlide ? 'var(--green)' : undefined }}>
+                              {label}
+                            </span>
+                          </span>
+                          {item.pi === highlightParagraphIndex && item.si === highlightSlideIndex
+                            ? renderHighlighted(item.text)
+                            : item.text}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             );

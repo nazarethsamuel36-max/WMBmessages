@@ -2,6 +2,8 @@ import React, { createContext, useContext, useReducer, useCallback, useEffect, u
 import { Workspace, Message, Paragraph, SermonData, SetlistEntry } from '../types';
 import { getMessages, getParagraphs, preloadSearchIndex } from '../services/messageService';
 import { parseSermonToSlides, createSlides } from '../parser/sermonParser';
+import { buildLowerThirdFrame, buildProjectorFrame, loadDisplaySettings } from '../parser/presentationTheme';
+import { findMatchingSlideIndex } from '../parser/textRenderer';
 import { findMatchSlideIndex } from '../utils/textNormalizer';
 
 // ─── Broadcast Channel ───────────────────────────────────────────────────────
@@ -16,6 +18,44 @@ function sendToPresentation(action: string, data: unknown) {
   console.trace();
   presentationChannel?.postMessage(cmd);
   localStorage.setItem('presentationCommand', JSON.stringify(cmd));
+}
+
+function broadcastLiveSlide(current: AppState, pi: number, si: number) {
+  const activePara = current.paragraphs[pi];
+  if (!activePara) return;
+
+  const meta = {
+    messageNumber: current.presentationData?.metadata?.messageNumber ?? '',
+    title: current.presentationData?.metadata?.title ?? '',
+    date: current.presentationData?.metadata?.date ?? '',
+  };
+  const settings = loadDisplaySettings();
+
+  let lowerThirdSlide = activePara.slides?.[si];
+  if (!lowerThirdSlide && activePara.text) {
+    const reparsed = createSlides(activePara, buildLowerThirdFrame(settings.lowerThird), meta);
+    lowerThirdSlide = reparsed[si] ?? reparsed[0];
+  }
+  if (!lowerThirdSlide) {
+    console.error('[broadcastLiveSlide] No slide available for pi=', pi, 'si=', si);
+    return;
+  }
+
+  let projectorSlides = activePara.projectorSlides;
+  if ((!projectorSlides || projectorSlides.length === 0) && activePara.text) {
+    projectorSlides = createSlides(activePara, buildProjectorFrame(settings.projector), meta);
+  }
+
+  const projectorIdx = projectorSlides && projectorSlides.length > 0
+    ? findMatchingSlideIndex(projectorSlides, lowerThirdSlide.startWord ?? 0)
+    : 0;
+  const projectorSlide = projectorSlides?.[projectorIdx] ?? lowerThirdSlide;
+
+  sendToPresentation('showSlide', {
+    ...lowerThirdSlide,
+    projectorSlide,
+    displaySettings: settings,
+  });
 }
 
 // ─── State Shape ─────────────────────────────────────────────────────────────
@@ -258,11 +298,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         type: 'SET_LIVE',
         payload: { messageIndex: current.currentMessageIndex, paragraphIndex: pi, slideIndex: si },
       });
-      const activePara = current.paragraphs[pi];
-      const activeSlide = activePara?.slides?.[si];
-      if (activeSlide) {
-        sendToPresentation('showSlide', activeSlide);
-      }
+      broadcastLiveSlide(current, pi, si);
     }
   }, []);
 
@@ -293,26 +329,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         type: 'SET_LIVE',
         payload: { messageIndex: current.currentMessageIndex, paragraphIndex: pi, slideIndex: si },
       });
-      const activePara = current.paragraphs[pi];
-      let activeSlide = activePara?.slides?.[si];
-
-      // Guard: slides may be missing if the same message was reused without re-parsing
-      if (!activeSlide && activePara?.text) {
-        console.warn('[toggleLive] slides missing on paragraph', pi, '— re-parsing now');
-        const meta = {
-          messageNumber: current.presentationData?.metadata?.messageNumber ?? '',
-          title: current.presentationData?.metadata?.title ?? '',
-          date: current.presentationData?.metadata?.date ?? '',
-        };
-        const reparsed = createSlides(activePara, null, meta);
-        activeSlide = reparsed[si] ?? reparsed[0];
-      }
-
-      if (activeSlide) {
-        sendToPresentation('showSlide', activeSlide);
-      } else {
-        console.error('[toggleLive] No slide available for pi=', pi, 'si=', si);
-      }
+      broadcastLiveSlide(current, pi, si);
     }
   }, []);
 

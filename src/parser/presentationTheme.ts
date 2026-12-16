@@ -1,9 +1,69 @@
+import type { AspectRatioPreset, DualDisplaySettings, TargetResolution } from '../types';
+import type { PresentationFrame } from './textRenderer';
+
 /**
  * PresentationTheme - Single source of truth for presentation layout configuration
  * 
  * This configuration drives both the parser (slide generation) and the React renderer (CSS).
  * Changing typography, spacing, or dimensions should only require updating this file.
  */
+
+export const LOCKED_BASE_RESOLUTION = {
+  width: 1920,
+  height: 1080,
+} as const;
+
+export const ASPECT_RATIO_PRESETS: Record<
+  Exclude<AspectRatioPreset, 'custom'>,
+  { label: string; width: number; height: number }
+> = {
+  '16:9': { label: '16:9 (1920×1080)', width: 1920, height: 1080 },
+  '16:10': { label: '16:10 (1920×1200)', width: 1920, height: 1200 },
+  '4:3': { label: '4:3 (1920×1440)', width: 1920, height: 1440 },
+  '21:9': { label: '21:9 (2560×1080)', width: 2560, height: 1080 },
+};
+
+export const DEFAULT_DISPLAY_SETTINGS: DualDisplaySettings = {
+  lowerThird: { width: 1920, height: 1080, aspectRatio: '16:9' },
+  projector: { width: 1920, height: 1080, aspectRatio: '16:9' },
+};
+
+/**
+ * Enforces the locked 1920×1080 minimum base resolution so neither screen
+ * can ever shrink below the base presentation capacity.
+ */
+export function clampResolution(res: Partial<TargetResolution> | undefined): TargetResolution {
+  const width = Math.max(LOCKED_BASE_RESOLUTION.width, Math.round(Number(res?.width) || LOCKED_BASE_RESOLUTION.width));
+  const height = Math.max(LOCKED_BASE_RESOLUTION.height, Math.round(Number(res?.height) || LOCKED_BASE_RESOLUTION.height));
+  const aspectRatio: AspectRatioPreset = res?.aspectRatio || '16:9';
+  return { width, height, aspectRatio };
+}
+
+export function loadDisplaySettings(): DualDisplaySettings {
+  if (typeof window === 'undefined') return DEFAULT_DISPLAY_SETTINGS;
+  try {
+    const raw = localStorage.getItem('displaySettings');
+    if (!raw) return DEFAULT_DISPLAY_SETTINGS;
+    const parsed = JSON.parse(raw);
+    return {
+      lowerThird: clampResolution(parsed?.lowerThird),
+      projector: clampResolution(parsed?.projector),
+    };
+  } catch {
+    return DEFAULT_DISPLAY_SETTINGS;
+  }
+}
+
+export function saveDisplaySettings(settings: DualDisplaySettings): DualDisplaySettings {
+  const clamped: DualDisplaySettings = {
+    lowerThird: clampResolution(settings.lowerThird),
+    projector: clampResolution(settings.projector),
+  };
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('displaySettings', JSON.stringify(clamped));
+  }
+  return clamped;
+}
 
 export interface PresentationTheme {
   canvas: {
@@ -51,7 +111,7 @@ const defaultTheme: PresentationTheme = {
     heightRatio: 0.30 // 30% of canvas height (324px)
   },
   metadata: {
-    fontSize: 26,
+    fontSize: 52,
     lineHeight: 1.0,
     padding: {
       top: 0,
@@ -190,5 +250,39 @@ export function themeToCSSVariables(theme: PresentationTheme): Record<string, st
     '--gap': `${theme.gap}px`,
     '--metadata-font-family': theme.fontFamily.metadata,
     '--quote-font-family': theme.fontFamily.quote
+  };
+}
+
+/**
+ * Builds the text measurement frame for the Lower Thirds screen (/presentation).
+ * At the locked 1920×1080 base, matches the 1720×270 quote box.
+ */
+export function buildLowerThirdFrame(res?: TargetResolution): PresentationFrame {
+  const clamped = clampResolution(res ?? loadDisplaySettings().lowerThird);
+  const horizontalMargin = 200; // 1920 - 200 = 1720 at base
+  const quoteHeight = Math.round(clamped.height * 0.25); // 270 at 1080p
+  return {
+    quoteWidth: Math.max(1720, clamped.width - horizontalMargin),
+    quoteHeight: Math.max(270, quoteHeight),
+    fontFamily: PresentationTheme.fontFamily.quote,
+    fontSize: PresentationTheme.quote.fontSize,
+    lineHeight: PresentationTheme.quote.lineHeight,
+  };
+}
+
+/**
+ * Builds the text measurement frame for the Fullscreen Projector screen (/projector).
+ * Uses the full virtual stage minus safe outer padding and top/bottom metadata margins.
+ */
+export function buildProjectorFrame(res?: TargetResolution): PresentationFrame {
+  const clamped = clampResolution(res ?? loadDisplaySettings().projector);
+  const horizontalPadding = 240; // 120px left + 120px right
+  const verticalChrome = 300;    // header reference bar + bottom padding
+  return {
+    quoteWidth: Math.max(1680, clamped.width - horizontalPadding),
+    quoteHeight: Math.max(780, clamped.height - verticalChrome),
+    fontFamily: PresentationTheme.fontFamily.quote,
+    fontSize: PresentationTheme.quote.fontSize,
+    lineHeight: PresentationTheme.quote.lineHeight,
   };
 }

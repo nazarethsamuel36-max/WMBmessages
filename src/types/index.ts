@@ -7,11 +7,26 @@ export interface Message {
   file?: string;
 }
 
+export type AspectRatioPreset = '16:9' | '16:10' | '4:3' | '21:9' | 'custom';
+
+export interface TargetResolution {
+  width: number;
+  height: number;
+  aspectRatio: AspectRatioPreset;
+}
+
+export interface DualDisplaySettings {
+  lowerThird: TargetResolution;
+  projector: TargetResolution;
+}
+
 export interface Slide {
   slideNumber: number;
   totalSlides: number;
   lines: string[];
   quoteLines: string[];
+  startWord?: number;
+  endWord?: number;
   metadata: {
     book?: string;
     paragraph?: number | string;
@@ -25,6 +40,7 @@ export interface Paragraph {
   text: string;
   normalized_text?: string;
   slides?: Slide[];
+  projectorSlides?: Slide[];
 }
 
 export interface SermonData {

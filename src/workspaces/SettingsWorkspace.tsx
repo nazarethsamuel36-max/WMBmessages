@@ -1,11 +1,41 @@
 import React, { useState } from 'react';
-import { PresentationTheme, saveQuoteFontSize, saveMetadataFontSize } from '../parser/presentationTheme';
+import {
+  PresentationTheme,
+  saveQuoteFontSize,
+  saveMetadataFontSize,
+  ASPECT_RATIO_PRESETS,
+  LOCKED_BASE_RESOLUTION,
+  clampResolution,
+  loadDisplaySettings,
+  saveDisplaySettings,
+} from '../parser/presentationTheme';
+import type { AspectRatioPreset, DualDisplaySettings, TargetResolution } from '../types';
 import { useApp } from '../context/AppContext';
 
 export const SettingsWorkspace: React.FC = () => {
   const { regenerateSlides } = useApp();
   const [quoteFontSize, setQuoteFontSize] = useState<number>(PresentationTheme.quote.fontSize);
   const [metadataFontSize, setMetadataFontSize] = useState<number>(PresentationTheme.metadata.fontSize);
+  const [displaySettings, setDisplaySettings] = useState<DualDisplaySettings>(() => loadDisplaySettings());
+
+  const updateDisplayTarget = async (
+    target: 'lowerThird' | 'projector',
+    next: Partial<TargetResolution>,
+  ) => {
+    const merged = clampResolution({
+      ...displaySettings[target],
+      ...next,
+    });
+    const updated = saveDisplaySettings({
+      ...displaySettings,
+      [target]: merged,
+    });
+    setDisplaySettings(updated);
+    const presentationChannel = new BroadcastChannel('presentation_channel');
+    presentationChannel.postMessage({ action: 'displaySettingsChange', data: updated });
+    presentationChannel.close();
+    await regenerateSlides();
+  };
 
   const handleQuoteFontSizeChange = async (value: number) => {
     if (value >= 12 && value <= 120) {
@@ -192,8 +222,124 @@ export const SettingsWorkspace: React.FC = () => {
         </div>
       </div>
 
+      <div className="settings-section" style={{ marginTop: '28px' }}>
+        <h4 style={{ marginBottom: '6px', fontSize: '1.1rem', fontWeight: '600' }}>
+          Display Resolution &amp; Aspect Ratio
+        </h4>
+        <p style={{ fontSize: '0.82rem', color: '#888', marginBottom: '16px' }}>
+          Locked minimum base: {LOCKED_BASE_RESOLUTION.width}×{LOCKED_BASE_RESOLUTION.height}px for both screens.
+        </p>
+
+        {/* Lower Thirds (/presentation) */}
+        <div className="setting-item" style={{ marginBottom: '20px' }}>
+          <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#666', fontWeight: 600 }}>
+            Lower Thirds (/lowerthirds)
+          </label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            <input
+              type="number"
+              min={LOCKED_BASE_RESOLUTION.width}
+              step={10}
+              value={displaySettings.lowerThird.width}
+              onChange={(e) =>
+                updateDisplayTarget('lowerThird', {
+                  width: parseInt(e.target.value, 10) || LOCKED_BASE_RESOLUTION.width,
+                  aspectRatio: 'custom',
+                })
+              }
+              style={{ width: '90px', height: '34px', textAlign: 'center', borderRadius: '6px', border: '1px solid #ddd', padding: '0 8px' }}
+            />
+            <span>×</span>
+            <input
+              type="number"
+              min={LOCKED_BASE_RESOLUTION.height}
+              step={10}
+              value={displaySettings.lowerThird.height}
+              onChange={(e) =>
+                updateDisplayTarget('lowerThird', {
+                  height: parseInt(e.target.value, 10) || LOCKED_BASE_RESOLUTION.height,
+                  aspectRatio: 'custom',
+                })
+              }
+              style={{ width: '90px', height: '34px', textAlign: 'center', borderRadius: '6px', border: '1px solid #ddd', padding: '0 8px' }}
+            />
+            <button
+              onClick={() => updateDisplayTarget('lowerThird', { width: 1920, height: 1080, aspectRatio: '16:9' })}
+              style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #ddd', background: '#f5f5f5', cursor: 'pointer', fontSize: '0.82rem' }}
+            >
+              Reset 1920×1080
+            </button>
+          </div>
+        </div>
+
+        {/* Fullscreen Projector (/projector) */}
+        <div className="setting-item" style={{ marginBottom: '20px' }}>
+          <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#666', fontWeight: 600 }}>
+            Fullscreen Projector (/projector)
+          </label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
+            {(Object.keys(ASPECT_RATIO_PRESETS) as Array<Exclude<AspectRatioPreset, 'custom'>>).map((key) => {
+              const preset = ASPECT_RATIO_PRESETS[key];
+              const isSelected = displaySettings.projector.aspectRatio === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() =>
+                    updateDisplayTarget('projector', {
+                      width: preset.width,
+                      height: preset.height,
+                      aspectRatio: key,
+                    })
+                  }
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: '6px',
+                    border: isSelected ? '1px solid #22c55e' : '1px solid #ddd',
+                    background: isSelected ? 'rgba(34, 197, 94, 0.14)' : '#f5f5f5',
+                    cursor: 'pointer',
+                    fontSize: '0.82rem',
+                    fontWeight: isSelected ? 600 : 400,
+                  }}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            <input
+              type="number"
+              min={LOCKED_BASE_RESOLUTION.width}
+              step={10}
+              value={displaySettings.projector.width}
+              onChange={(e) =>
+                updateDisplayTarget('projector', {
+                  width: parseInt(e.target.value, 10) || LOCKED_BASE_RESOLUTION.width,
+                  aspectRatio: 'custom',
+                })
+              }
+              style={{ width: '90px', height: '34px', textAlign: 'center', borderRadius: '6px', border: '1px solid #ddd', padding: '0 8px' }}
+            />
+            <span>×</span>
+            <input
+              type="number"
+              min={LOCKED_BASE_RESOLUTION.height}
+              step={10}
+              value={displaySettings.projector.height}
+              onChange={(e) =>
+                updateDisplayTarget('projector', {
+                  height: parseInt(e.target.value, 10) || LOCKED_BASE_RESOLUTION.height,
+                  aspectRatio: 'custom',
+                })
+              }
+              style={{ width: '90px', height: '34px', textAlign: 'center', borderRadius: '6px', border: '1px solid #ddd', padding: '0 8px' }}
+            />
+          </div>
+        </div>
+      </div>
+
       <div style={{ marginTop: '24px', padding: '12px', background: '#f9f9f9', borderRadius: '6px', fontSize: '0.85rem', color: '#666' }}>
-        <strong>Note:</strong> Font size changes are applied immediately. Slides regenerate automatically with new dimensions.
+        <strong>Note:</strong> Font size and resolution changes are applied immediately. Slides regenerate automatically for both Lower Thirds and Projector.
       </div>
     </div>
   );

@@ -94,8 +94,23 @@ export const PresentationPage: React.FC = () => {
 
   const cleanLine = (l: string) => l.replace(/^["']|["']$/g, '');
 
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (err) {
+      console.error('Fullscreen toggle failed:', err);
+    }
+  };
+
   return (
-    <div className={`presentation-canvas-container ${isBanner ? 'banner-mode' : ''}`}>
+    <div
+      className={`presentation-canvas-container ${isBanner ? 'banner-mode' : ''}`}
+      onDoubleClick={toggleFullscreen}
+    >
 {/* Lower Third presentation block */}
       <div className={`lower-third ${isActive ? 'active' : ''}`}>
         <div className="overlay-metadata-bar">
