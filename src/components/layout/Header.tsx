@@ -3,14 +3,15 @@ import { useApp } from '../../context/AppContext';
 
 export const Header: React.FC = () => {
   const { state, addToSetlist } = useApp();
-  const { messages, currentMessageIndex, isLive, live, reading, paragraphs, setlist } = state;
+  const { activeWorkspace, messages, currentMessageIndex, isLive, live, reading, paragraphs, setlist } = state;
 
+  const isReaderMode = activeWorkspace === 'reader' || activeWorkspace === 'reader-with-sidebar';
   const currentMsg = messages[currentMessageIndex];
   const livePara = paragraphs[live.paragraphIndex];
   const activePi = reading.paragraphIndex >= 0
     ? reading.paragraphIndex
     : (isLive ? live.paragraphIndex : -1);
-  const canAddToList = currentMessageIndex >= 0 && activePi >= 0 && Boolean(paragraphs[activePi]);
+  const canAddToList = isReaderMode && currentMessageIndex >= 0 && activePi >= 0 && Boolean(paragraphs[activePi]);
   const alreadyInList = canAddToList && setlist.some(
     (s) => s.messageIndex === currentMessageIndex && s.paragraphIndex === activePi
   );
