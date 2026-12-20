@@ -2,24 +2,32 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
 export const WelcomePage: React.FC = () => {
-  const [origin, setOrigin] = useState<string>(import.meta.env.VITE_APP_URL || 'https://wm-bmessages.vercel.app');
+  const [origin, setOrigin] = useState<string>(
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : (import.meta.env.VITE_APP_URL || 'https://wm-bmessages.vercel.app')
+  );
   const [copiedDock, setCopiedDock] = useState<boolean>(false);
   const [copiedOverlay, setCopiedOverlay] = useState<boolean>(false);
   const [copiedProjector, setCopiedProjector] = useState<boolean>(false);
   const [showHowTo, setShowHowTo] = useState<boolean>(false);
+  const [showOfflineModal, setShowOfflineModal] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!showHowTo) return;
+    if (!showHowTo && !showOfflineModal) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowHowTo(false);
+      if (e.key === 'Escape') {
+        setShowHowTo(false);
+        setShowOfflineModal(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showHowTo]);
+  }, [showHowTo, showOfflineModal]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      setOrigin(import.meta.env.VITE_APP_URL || 'https://wm-bmessages.vercel.app');
+      setOrigin(window.location.origin);
     }
   }, []);
 
@@ -35,7 +43,41 @@ export const WelcomePage: React.FC = () => {
   const projectorUrl = `${origin}/projector`;
 
   return (
-    <div className="welcome-body">
+    <div className="welcome-body" style={{ position: 'relative' }}>
+      {/* Top-Right Offline Download Icon Button */}
+      <button
+        type="button"
+        onClick={() => setShowOfflineModal(true)}
+        title="Download for Offline Use"
+        aria-label="Download for Offline Use"
+        style={{
+          position: 'fixed',
+          top: '20px',
+          right: '20px',
+          zIndex: 50,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '8px',
+          padding: '10px 14px',
+          borderRadius: '999px',
+          border: '1px solid rgba(255, 255, 255, 0.18)',
+          background: 'rgba(20, 20, 24, 0.85)',
+          color: '#f3f4f6',
+          cursor: 'pointer',
+          fontSize: '13px',
+          fontWeight: 600,
+          backdropFilter: 'blur(8px)',
+          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)',
+        }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>Offline</span>
+      </button>
+
       <div className="welcome-container">
         <h1 className="welcome-title">William Marrion Branham</h1>
         <p className="welcome-subtitle">Sermon Presentation &amp; Controller Hub</p>
@@ -175,6 +217,62 @@ export const WelcomePage: React.FC = () => {
                   <ul>
                     <li>Click <strong>Open Projector</strong> (<code>/projector</code>) in a new browser tab and drag that window to your projector screen.</li>
                     <li><strong>Double-click</strong> anywhere on the page to enter <strong>Fullscreen</strong> (press <strong>Esc</strong> or double-click again to exit).</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* Offline Download & Setup Modal */}
+        {showOfflineModal && (
+          <div className="welcome-modal-backdrop" onClick={() => setShowOfflineModal(false)}>
+            <div className="welcome-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="welcome-modal-header">
+                <h2>Run Offline (No Internet)</h2>
+                <button
+                  type="button"
+                  className="welcome-modal-close"
+                  onClick={() => setShowOfflineModal(false)}
+                  aria-label="Close"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="welcome-modal-body">
+                <div className="welcome-howto-item">
+                  <div className="welcome-howto-item-head">
+                    <h3>1. Download &amp; Extract</h3>
+                    <a
+                      href="https://github.com/nazarethsamuel36-max/WMBmessages/releases/download/v1.0.0/WMB-Offline.zip"
+                      className="welcome-btn-secondary welcome-howto-copy-btn"
+                      style={{ textDecoration: 'none' }}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Download ZIP (97 MB)
+                    </a>
+                  </div>
+                  <ul>
+                    <li>Download <strong>WMB-Offline.zip</strong> and extract it to a folder (e.g. Desktop or D: drive).</li>
+                    <li><em>Tip:</em> You can move the entire folder anywhere (even a USB stick) — it will still work.</li>
+                  </ul>
+                </div>
+
+                <div className="welcome-howto-item">
+                  <h3>2. Start the App Offline</h3>
+                  <ul>
+                    <li>Double-click <strong>Start-WMB-Offline.bat</strong>.</li>
+                    <li>A small window opens and automatically launches your browser to <code>http://localhost:4173</code>.</li>
+                    <li>Keep that launcher window open while presenting; close it when finished.</li>
+                  </ul>
+                </div>
+
+                <div className="welcome-howto-item">
+                  <h3>3. Connect OBS &amp; Projector</h3>
+                  <ul>
+                    <li>Once the page opens on <code>http://localhost:4173</code>, the <strong>Copy</strong> buttons on the homepage automatically show your local links.</li>
+                    <li>Paste <code>/dock</code> into OBS <strong>Custom Browser Docks</strong> and <code>/lowerthirds</code> into an OBS <strong>Browser Source</strong> (1920 × 1080).</li>
+                    <li>Because the port (<code>4173</code>) never changes, OBS remembers these links every Sunday.</li>
                   </ul>
                 </div>
               </div>
