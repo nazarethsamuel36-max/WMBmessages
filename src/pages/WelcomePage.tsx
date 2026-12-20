@@ -10,6 +10,9 @@ export const WelcomePage: React.FC = () => {
   const [copiedDock, setCopiedDock] = useState<boolean>(false);
   const [copiedOverlay, setCopiedOverlay] = useState<boolean>(false);
   const [copiedProjector, setCopiedProjector] = useState<boolean>(false);
+  const [copiedBibleDock, setCopiedBibleDock] = useState<boolean>(false);
+  const [copiedBibleOverlay, setCopiedBibleOverlay] = useState<boolean>(false);
+  const [bibleOrigin, setBibleOrigin] = useState<string>('https://hindienglishbible-dock.vercel.app');
   const [showHowTo, setShowHowTo] = useState<boolean>(false);
   const [showOfflineModal, setShowOfflineModal] = useState<boolean>(false);
 
@@ -28,6 +31,12 @@ export const WelcomePage: React.FC = () => {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setOrigin(window.location.origin);
+      const host = window.location.hostname;
+      if (host === 'localhost' || host === '127.0.0.1') {
+        setBibleOrigin(`http://${host}:4174`);
+      } else {
+        setBibleOrigin('https://hindienglishbible-dock.vercel.app');
+      }
     }
   }, []);
 
@@ -41,6 +50,8 @@ export const WelcomePage: React.FC = () => {
   const dockUrl = `${origin}/dock`;
   const overlayUrl = `${origin}/lowerthirds`;
   const projectorUrl = `${origin}/projector`;
+  const bibleDockUrl = `${bibleOrigin}/dock`;
+  const bibleOverlayUrl = `${bibleOrigin}/presentation`;
 
   return (
     <div className="welcome-body" style={{ position: 'relative' }}>
@@ -141,6 +152,35 @@ export const WelcomePage: React.FC = () => {
             <Link to="/projector" target="_blank" rel="noopener noreferrer" className="welcome-btn">
               Open Projector
             </Link>
+          </div>
+
+          {/* Hindi-English Bible Card */}
+          <div className="welcome-card">
+            <h2>Hindi-English Bible</h2>
+            <p>
+              Open the bilingual Bible Dock &amp; Presentation overlay (runs locally on port 4174 when started offline).
+            </p>
+            <div className="welcome-url-box">
+              <span className="welcome-url-text">{bibleDockUrl}</span>
+              <button
+                className="welcome-btn-secondary"
+                onClick={() => copyToClipboard(bibleDockUrl, setCopiedBibleDock)}
+              >
+                {copiedBibleDock ? 'Copied!' : 'Copy'}
+              </button>
+            </div>
+            <div className="welcome-url-box" style={{ marginTop: '8px' }}>
+              <span className="welcome-url-text">{bibleOverlayUrl}</span>
+              <button
+                className="welcome-btn-secondary"
+                onClick={() => copyToClipboard(bibleOverlayUrl, setCopiedBibleOverlay)}
+              >
+                {copiedBibleOverlay ? 'Copied!' : 'Copy'}
+              </button>
+            </div>
+            <a href={bibleOrigin} target="_blank" rel="noopener noreferrer" className="welcome-btn">
+              Open Bible Hub
+            </a>
           </div>
         </div>
 
@@ -243,26 +283,26 @@ export const WelcomePage: React.FC = () => {
                   <div className="welcome-howto-item-head">
                     <h3>1. Download &amp; Extract</h3>
                     <a
-                      href="https://github.com/nazarethsamuel36-max/WMBmessages/releases/download/v1.0.0/WMB-Offline.zip"
+                      href="https://github.com/nazarethsamuel36-max/WMBmessages/releases/download/v1.1.0/WMB-Bible-Offline.zip"
                       className="welcome-btn-secondary welcome-howto-copy-btn"
                       style={{ textDecoration: 'none' }}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Download ZIP (97 MB)
+                      Download ZIP (~107 MB)
                     </a>
                   </div>
                   <ul>
-                    <li>Download <strong>WMB-Offline.zip</strong> and extract it to a folder (e.g. Desktop or D: drive).</li>
-                    <li><em>Tip:</em> You can move the entire folder anywhere (even a USB stick) — it will still work.</li>
+                    <li>Download <strong>WMB-Bible-Offline.zip</strong> (includes both WMB Messages and Hindi-English Bible) and extract it to a folder.</li>
+                    <li><em>Tip:</em> You can move the entire folder anywhere (Desktop, D: drive, or USB stick) — it will still work.</li>
                   </ul>
                 </div>
 
                 <div className="welcome-howto-item">
-                  <h3>2. Start the App Offline</h3>
+                  <h3>2. Start Both Apps Offline</h3>
                   <ul>
                     <li>Double-click <strong>Start-WMB-Offline.bat</strong>.</li>
-                    <li>A small window opens and automatically launches your browser to <code>http://localhost:4173</code>.</li>
+                    <li>It starts <strong>WMB Messages</strong> on <code>http://localhost:4173</code> and <strong>Hindi-English Bible</strong> on <code>http://localhost:4174</code>, then opens this homepage.</li>
                     <li>Keep that launcher window open while presenting; close it when finished.</li>
                   </ul>
                 </div>

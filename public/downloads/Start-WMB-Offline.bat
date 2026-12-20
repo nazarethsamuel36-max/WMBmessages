@@ -1,33 +1,28 @@
 @echo off
-title WMB Messages Offline Server (Port 4173)
+title WMB & Bible Offline Server (Ports 4173 & 4174)
 cd /d "%~dp0"
 
-echo ================================================
-echo   WMB Messages - Offline Presentation Server
-echo ================================================
-echo.
-echo Starting local server on http://localhost:4173 ...
-echo Keep this window open while presenting. Close it when finished.
+echo =====================================================
+echo   WMB Messages & Bible - Offline Presentation Server
+echo =====================================================
 echo.
 
-REM Pick the folder containing index.html
-set "SERVE_DIR=."
-if exist "%~dp0dist\index.html" set "SERVE_DIR=%~dp0dist"
-if exist "%~dp0wmb-dist\index.html" set "SERVE_DIR=%~dp0wmb-dist"
+REM Open homepage after 1 second
+start "" cmd /c "timeout /t 1 /nobreak >nul && start http://localhost:4173"
 
-REM Start browser after short delay
-start "" cmd /c "timeout /t 2 /nobreak >nul && start http://localhost:4173"
-
-REM Prefer bundled server.exe if present, otherwise use Node/npx serve
-if exist "%~dp0server.exe" (
-    "%~dp0server.exe" --dir "%SERVE_DIR%" --port 4173 --spa
-) else (
-    where npx >nul 2>nul
+if exist "%~dp0server.js" (
+    where node >nul 2>nul
     if %errorlevel%==0 (
-        npx --yes serve "%SERVE_DIR%" -l 4173 -s
+        node "%~dp0server.js"
     ) else (
-        echo [ERROR] Neither server.exe nor Node.js (npx) was found.
-        echo Please keep server.exe in the same folder as this file.
-        pause
+        echo [ERROR] Node.js is not installed on this computer.
+        echo Please install Node.js from https://nodejs.org once to run offline.
     )
+) else (
+    echo [ERROR] server.js was not found in this folder:
+    echo %~dp0
 )
+
+echo.
+echo Press any key to close this window...
+pause >nul
