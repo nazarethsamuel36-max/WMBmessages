@@ -283,7 +283,7 @@ export const WelcomePage: React.FC = () => {
                   <div className="welcome-howto-item-head">
                     <h3>1. Download &amp; Extract</h3>
                     <a
-                      href="https://github.com/nazarethsamuel36-max/WMBmessages/releases/download/v1.1.0/WMB-Bible-Offline.zip"
+                      href="https://github.com/nazarethsamuel36-max/WMBmessages/releases/download/v1.0.0/WMB-Bible-Offline.zip"
                       className="welcome-btn-secondary welcome-howto-copy-btn"
                       style={{ textDecoration: 'none' }}
                       target="_blank"
