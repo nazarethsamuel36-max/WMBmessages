@@ -192,56 +192,25 @@ export function saveMetadataFontSize(size: number): void {
   }
 }
 
-export const PROJECTOR_QUOTE_MIN = 50;
-export const PROJECTOR_QUOTE_MAX = 100;
-export const PROJECTOR_METADATA_MIN = 52;
-export const PROJECTOR_METADATA_MAX = 102;
-
-export type ProjectorFontPresetKey = 'normal' | 'bigger' | 'biggest';
-
-export const PROJECTOR_FONT_PRESETS: Record<
-  ProjectorFontPresetKey,
-  { label: string; quote: number; metadata: number }
-> = {
-  normal: { label: 'Normal', quote: 50, metadata: 52 },
-  bigger: { label: 'Bigger', quote: 70, metadata: 72 },
-  biggest: { label: 'Biggest', quote: 100, metadata: 102 },
-};
-
-export function clampProjectorQuoteFontSize(size: number): number {
-  return Math.min(PROJECTOR_QUOTE_MAX, Math.max(PROJECTOR_QUOTE_MIN, Math.round(size || PROJECTOR_QUOTE_MIN)));
-}
-
-export function clampProjectorMetadataFontSize(size: number): number {
-  return Math.min(PROJECTOR_METADATA_MAX, Math.max(PROJECTOR_METADATA_MIN, Math.round(size || PROJECTOR_METADATA_MIN)));
-}
+export const PROJECTOR_QUOTE_DEFAULT = 70;
+export const PROJECTOR_METADATA_DEFAULT = 72;
+export const LOWER_THIRD_QUOTE_DEFAULT = 50;
+export const LOWER_THIRD_METADATA_DEFAULT = 52;
 
 export function loadProjectorQuoteFontSize(): number {
-  if (typeof window === 'undefined') return PROJECTOR_QUOTE_MIN;
-  const raw = localStorage.getItem('projectorQuoteFontSize');
-  return raw ? clampProjectorQuoteFontSize(parseInt(raw, 10)) : PROJECTOR_QUOTE_MIN;
+  return PROJECTOR_QUOTE_DEFAULT;
 }
 
 export function loadProjectorMetadataFontSize(): number {
-  if (typeof window === 'undefined') return PROJECTOR_METADATA_MIN;
-  const raw = localStorage.getItem('projectorMetadataFontSize');
-  return raw ? clampProjectorMetadataFontSize(parseInt(raw, 10)) : PROJECTOR_METADATA_MIN;
+  return PROJECTOR_METADATA_DEFAULT;
 }
 
-export function saveProjectorQuoteFontSize(size: number): number {
-  const clamped = clampProjectorQuoteFontSize(size);
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('projectorQuoteFontSize', clamped.toString());
-  }
-  return clamped;
+export function saveProjectorQuoteFontSize(_size: number): number {
+  return PROJECTOR_QUOTE_DEFAULT;
 }
 
-export function saveProjectorMetadataFontSize(size: number): number {
-  const clamped = clampProjectorMetadataFontSize(size);
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('projectorMetadataFontSize', clamped.toString());
-  }
-  return clamped;
+export function saveProjectorMetadataFontSize(_size: number): number {
+  return PROJECTOR_METADATA_DEFAULT;
 }
 
 /**
@@ -317,25 +286,26 @@ export function buildLowerThirdFrame(res?: TargetResolution): PresentationFrame 
     quoteWidth: Math.max(1720, clamped.width - horizontalMargin),
     quoteHeight: Math.max(270, quoteHeight),
     fontFamily: PresentationTheme.fontFamily.quote,
-    fontSize: PresentationTheme.quote.fontSize,
+    fontSize: LOWER_THIRD_QUOTE_DEFAULT,
     lineHeight: PresentationTheme.quote.lineHeight,
   };
 }
 
 /**
  * Builds the text measurement frame for the Fullscreen Projector screen (/projector).
- * Uses the full virtual stage minus safe outer padding and top/bottom metadata margins.
+ * Locked at 70px quote / 72px metadata with a small width safety margin to prevent line overflow.
  */
 export function buildProjectorFrame(res?: TargetResolution): PresentationFrame {
   const clamped = clampResolution(res ?? loadDisplaySettings().projector);
   const horizontalPadding = 240; // 120px left + 120px right
-  const metadataFontSize = loadProjectorMetadataFontSize();
-  const quoteFontSize = loadProjectorQuoteFontSize();
+  const widthSafetyMargin = 16;  // guard against Canvas vs DOM subpixel wrap differences
+  const metadataFontSize = PROJECTOR_METADATA_DEFAULT;
+  const quoteFontSize = PROJECTOR_QUOTE_DEFAULT;
   // Stage top/bottom padding (104) + metadata bar (fontSize*1.1 + 26) + quote container padding (48) + footer (36)
   const metadataBarHeight = Math.ceil(metadataFontSize * 1.1) + 26;
   const verticalChrome = 104 + metadataBarHeight + 48 + 36;
   return {
-    quoteWidth: Math.max(1680, clamped.width - horizontalPadding),
+    quoteWidth: Math.max(1664, clamped.width - horizontalPadding - widthSafetyMargin),
     quoteHeight: Math.max(130, clamped.height - verticalChrome),
     fontFamily: PresentationTheme.fontFamily.quote,
     fontSize: quoteFontSize,
