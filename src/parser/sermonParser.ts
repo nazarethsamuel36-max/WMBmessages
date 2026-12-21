@@ -35,6 +35,49 @@ export function createSlides(
   }));
 }
 
+export function createBoxInBoxSlides(
+  paragraph: { text: string; paragraph: number },
+  projectorFrame: PresentationFrame,
+  lowerThirdFrame: PresentationFrame,
+  metadata: { messageNumber: string; title: string; date: string }
+): { projectorSlides: Slide[]; slides: Slide[] } {
+  const projectorSlides = createSlides(paragraph, projectorFrame, metadata);
+  const label = String(paragraph.paragraph);
+  const nestedLowerThirdSlides: Slide[] = [];
+
+  for (const pjSlide of projectorSlides) {
+    const pjText = pjSlide.lines.join(' ');
+    const pjStartWord = pjSlide.startWord ?? 0;
+    const ltResult = renderTextToSlides(pjText, label, lowerThirdFrame);
+
+    for (const ltSlide of ltResult.slides) {
+      nestedLowerThirdSlides.push({
+        slideNumber: 0,
+        totalSlides: 0,
+        lines: ltSlide.lines,
+        quoteLines: ltSlide.lines,
+        startWord: pjStartWord + ltSlide.startWord,
+        endWord: pjStartWord + ltSlide.endWord,
+        metadata: {
+          book: metadata.messageNumber,
+          paragraph: paragraph.paragraph,
+          title: metadata.title,
+          date: metadata.date
+        }
+      });
+    }
+  }
+
+  const total = nestedLowerThirdSlides.length;
+  const slides = nestedLowerThirdSlides.map((s, idx) => ({
+    ...s,
+    slideNumber: idx + 1,
+    totalSlides: total,
+  }));
+
+  return { projectorSlides, slides };
+}
+
 export function getControllerSlides(para: Paragraph | undefined): Slide[] {
   if (!para) return [];
   const lt = para.slides ?? [];
@@ -50,11 +93,14 @@ export function parseSermonToSlides(sermonData: { messageNumber: string; title: 
 
   return {
     metadata: meta,
-    paragraphs: sermonData.paragraphs.map(p => ({
-      paragraph: p.paragraph,
-      text: p.text,
-      slides: createSlides(p, lowerThirdFrame, meta),
-      projectorSlides: createSlides(p, projectorFrame, meta),
-    }))
+    paragraphs: sermonData.paragraphs.map(p => {
+      const { projectorSlides, slides } = createBoxInBoxSlides(p, projectorFrame, lowerThirdFrame, meta);
+      return {
+        paragraph: p.paragraph,
+        text: p.text,
+        slides,
+        projectorSlides,
+      };
+    })
   };
 }

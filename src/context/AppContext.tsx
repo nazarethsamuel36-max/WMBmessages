@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useReducer, useCallback, useEffect, useRef } from 'react';
 import { Workspace, Message, Paragraph, SermonData, SetlistEntry } from '../types';
 import { getMessages, getParagraphs, preloadSearchIndex } from '../services/messageService';
-import { parseSermonToSlides, createSlides, getControllerSlides } from '../parser/sermonParser';
+import { parseSermonToSlides, createSlides, createBoxInBoxSlides, getControllerSlides } from '../parser/sermonParser';
 import { buildLowerThirdFrame, buildProjectorFrame, loadDisplaySettings } from '../parser/presentationTheme';
 import { findMatchingSlideIndex } from '../parser/textRenderer';
 import { findMatchSlideIndex } from '../utils/textNormalizer';
@@ -284,19 +284,24 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
   }, []);
 
-  // Regenerate only projector slides for the current message (leaves Lower Thirds untouched)
+  // Regenerate box-in-box slides (Projector-first, Lower Thirds nested inside each Projector slide)
   const regenerateProjectorSlides = useCallback(async () => {
     const current = stateRef.current;
     if (current.currentMessageIndex === -1 || !current.presentationData) return;
 
     const settings = loadDisplaySettings();
     const projectorFrame = buildProjectorFrame(settings.projector);
+    const lowerThirdFrame = buildLowerThirdFrame(settings.lowerThird);
     const meta = current.presentationData.metadata;
 
-    const updatedParagraphs = current.paragraphs.map((p) => ({
-      ...p,
-      projectorSlides: createSlides(p, projectorFrame, meta),
-    }));
+    const updatedParagraphs = current.paragraphs.map((p) => {
+      const { projectorSlides, slides } = createBoxInBoxSlides(p, projectorFrame, lowerThirdFrame, meta);
+      return {
+        ...p,
+        slides,
+        projectorSlides,
+      };
+    });
     const updatedData: SermonData = {
       ...current.presentationData,
       paragraphs: updatedParagraphs,
