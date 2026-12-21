@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { findBestSearchMatch, findMatchSlideIndex } from '../utils/textNormalizer';
 import { findMatchingSlideIndex } from '../parser/textRenderer';
+import { getControllerSlides } from '../parser/sermonParser';
 
 export const ReaderWorkspace: React.FC = () => {
   const { state, selectReading, toggleLive } = useApp();
@@ -36,9 +37,10 @@ export const ReaderWorkspace: React.FC = () => {
     paragraphs.forEach((para, pi) => {
       const pjSlides = para.projectorSlides;
       const pjTotal = pjSlides?.length || 1;
+      const controllerSlides = getControllerSlides(para);
 
-      if (para.slides && para.slides.length > 0) {
-        para.slides.forEach((slide, si) => {
+      if (controllerSlides.length > 0) {
+        controllerSlides.forEach((slide, si) => {
           const pjIdx = pjSlides && pjSlides.length > 0
             ? findMatchingSlideIndex(pjSlides, slide.startWord ?? 0)
             : 0;
@@ -48,7 +50,7 @@ export const ReaderWorkspace: React.FC = () => {
             paragraphNum: para.paragraph,
             text: slide.lines.join('\n'),
             slideNumber: si + 1,
-            totalSlides: para.slides?.length || 1,
+            totalSlides: controllerSlides.length,
             pjSlideNumber: pjIdx + 1,
             pjTotalSlides: pjTotal,
           });
@@ -103,17 +105,17 @@ export const ReaderWorkspace: React.FC = () => {
   const livePjSlideNumber = React.useMemo(() => {
     if (!isLive || live.messageIndex !== currentMessageIndex || live.paragraphIndex < 0) return -1;
     const livePara = paragraphs[live.paragraphIndex];
-    const liveLtSlide = livePara?.slides?.[live.slideIndex];
+    const liveSlide = getControllerSlides(livePara)[live.slideIndex];
     const pjSlides = livePara?.projectorSlides;
-    if (!livePara || !liveLtSlide || !pjSlides || pjSlides.length === 0) return 1;
-    return findMatchingSlideIndex(pjSlides, liveLtSlide.startWord ?? 0) + 1;
+    if (!livePara || !liveSlide || !pjSlides || pjSlides.length === 0) return 1;
+    return findMatchingSlideIndex(pjSlides, liveSlide.startWord ?? 0) + 1;
   }, [isLive, live, currentMessageIndex, paragraphs]);
 
   const highlightParagraphIndex = readerHighlightParagraphNo === null
     ? -1
     : paragraphs.findIndex(paragraph => paragraph.paragraph === readerHighlightParagraphNo);
   const highlightSlideIndex = highlightParagraphIndex >= 0
-    ? findMatchSlideIndex(paragraphs[highlightParagraphIndex].slides, readerHighlightQuery)
+    ? findMatchSlideIndex(getControllerSlides(paragraphs[highlightParagraphIndex]), readerHighlightQuery)
     : -1;
 
   // Scroll reading pointer card into view

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useReducer, useCallback, useEffect, useRef } from 'react';
 import { Workspace, Message, Paragraph, SermonData, SetlistEntry } from '../types';
 import { getMessages, getParagraphs, preloadSearchIndex } from '../services/messageService';
-import { parseSermonToSlides, createSlides } from '../parser/sermonParser';
+import { parseSermonToSlides, createSlides, getControllerSlides } from '../parser/sermonParser';
 import { buildLowerThirdFrame, buildProjectorFrame, loadDisplaySettings } from '../parser/presentationTheme';
 import { findMatchingSlideIndex } from '../parser/textRenderer';
 import { findMatchSlideIndex } from '../utils/textNormalizer';
@@ -31,25 +31,31 @@ function broadcastLiveSlide(current: AppState, pi: number, si: number) {
   };
   const settings = loadDisplaySettings();
 
-  let lowerThirdSlide = activePara.slides?.[si];
-  if (!lowerThirdSlide && activePara.text) {
-    const reparsed = createSlides(activePara, buildLowerThirdFrame(settings.lowerThird), meta);
-    lowerThirdSlide = reparsed[si] ?? reparsed[0];
+  let ltSlides = activePara.slides ?? [];
+  if (ltSlides.length === 0 && activePara.text) {
+    ltSlides = createSlides(activePara, buildLowerThirdFrame(settings.lowerThird), meta);
   }
-  if (!lowerThirdSlide) {
+
+  let projectorSlides = activePara.projectorSlides ?? [];
+  if (projectorSlides.length === 0 && activePara.text) {
+    projectorSlides = createSlides(activePara, buildProjectorFrame(settings.projector), meta);
+  }
+
+  const controllerSlides = getControllerSlides(activePara);
+  const clickedSlide = controllerSlides[si] ?? ltSlides[si] ?? ltSlides[0] ?? projectorSlides[0];
+  if (!clickedSlide) {
     console.error('[broadcastLiveSlide] No slide available for pi=', pi, 'si=', si);
     return;
   }
 
-  let projectorSlides = activePara.projectorSlides;
-  if ((!projectorSlides || projectorSlides.length === 0) && activePara.text) {
-    projectorSlides = createSlides(activePara, buildProjectorFrame(settings.projector), meta);
-  }
+  const startWord = clickedSlide.startWord ?? 0;
+  const ltIdx = ltSlides.length > 0 ? findMatchingSlideIndex(ltSlides, startWord) : 0;
+  const lowerThirdSlide = ltSlides[ltIdx] ?? clickedSlide;
 
-  const projectorIdx = projectorSlides && projectorSlides.length > 0
-    ? findMatchingSlideIndex(projectorSlides, lowerThirdSlide.startWord ?? 0)
+  const projectorIdx = projectorSlides.length > 0
+    ? findMatchingSlideIndex(projectorSlides, startWord)
     : 0;
-  const projectorSlide = projectorSlides?.[projectorIdx] ?? lowerThirdSlide;
+  const projectorSlide = projectorSlides[projectorIdx] ?? lowerThirdSlide;
 
   sendToPresentation('showSlide', {
     ...lowerThirdSlide,

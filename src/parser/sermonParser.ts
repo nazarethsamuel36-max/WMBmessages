@@ -35,6 +35,13 @@ export function createSlides(
   }));
 }
 
+export function getControllerSlides(para: Paragraph | undefined): Slide[] {
+  if (!para) return [];
+  const lt = para.slides ?? [];
+  const pj = para.projectorSlides ?? [];
+  return pj.length > lt.length ? pj : lt;
+}
+
 export function parseSermonToSlides(sermonData: { messageNumber: string; title: string; date: string; paragraphs: Paragraph[] }): SermonData {
   const meta = { messageNumber: sermonData.date, title: sermonData.title, date: sermonData.date };
   const settings = loadDisplaySettings();

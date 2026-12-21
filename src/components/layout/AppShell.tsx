@@ -7,6 +7,7 @@ import { ReaderWorkspace } from '../../workspaces/ReaderWorkspace';
 import { SetlistWorkspace } from '../../workspaces/SetlistWorkspace';
 import { SettingsWorkspace } from '../../workspaces/SettingsWorkspace';
 import { normalizeText, buildSearchHighlightRegExp } from '../../utils/textNormalizer';
+import { getControllerSlides } from '../../parser/sermonParser';
 
 export const AppShell: React.FC = () => {
   const { state, setReaderQuery, setSearchQuery, selectReaderSearchResult, selectReading, toggleLive } = useApp();
@@ -76,7 +77,7 @@ export const AppShell: React.FC = () => {
 
       const pi = reading.paragraphIndex;
       const si = reading.slideIndex;
-      const slidesInPara = paragraphs[pi]?.slides?.length || 1;
+      const slidesInPara = getControllerSlides(paragraphs[pi]).length || 1;
 
       switch (e.key) {
         case 'ArrowDown': // Next slide / next paragraph
@@ -92,7 +93,7 @@ export const AppShell: React.FC = () => {
           if (si > 0) {
             selectReading(pi, si - 1);
           } else if (pi > 0) {
-            const prevSlides = paragraphs[pi - 1]?.slides?.length || 1;
+            const prevSlides = getControllerSlides(paragraphs[pi - 1]).length || 1;
             selectReading(pi - 1, prevSlides - 1);
           }
           break;
