@@ -195,7 +195,18 @@ export function saveMetadataFontSize(size: number): void {
 export const PROJECTOR_QUOTE_MIN = 50;
 export const PROJECTOR_QUOTE_MAX = 100;
 export const PROJECTOR_METADATA_MIN = 52;
-export const PROJECTOR_METADATA_MAX = 100;
+export const PROJECTOR_METADATA_MAX = 102;
+
+export type ProjectorFontPresetKey = 'normal' | 'bigger' | 'biggest';
+
+export const PROJECTOR_FONT_PRESETS: Record<
+  ProjectorFontPresetKey,
+  { label: string; quote: number; metadata: number }
+> = {
+  normal: { label: 'Normal', quote: 50, metadata: 52 },
+  bigger: { label: 'Bigger', quote: 70, metadata: 72 },
+  biggest: { label: 'Biggest', quote: 100, metadata: 102 },
+};
 
 export function clampProjectorQuoteFontSize(size: number): number {
   return Math.min(PROJECTOR_QUOTE_MAX, Math.max(PROJECTOR_QUOTE_MIN, Math.round(size || PROJECTOR_QUOTE_MIN)));

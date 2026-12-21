@@ -32,39 +32,18 @@ export interface TextRenderResult {
   requiresSplitting: boolean;
 }
 
-function createMeasurementElement(frame: PresentationFrame): HTMLDivElement {
-  const el = document.createElement('div');
+let measureCanvasCtx: CanvasRenderingContext2D | null = null;
 
-  el.style.position      = 'fixed';
-  el.style.top           = '0';
-  el.style.left          = '0';
-  el.style.height        = 'auto';
-  el.style.bottom        = 'auto';
-  el.style.zIndex        = '-9999';
-  el.style.overflow      = 'hidden';
-
-  el.style.width         = `${frame.quoteWidth}px`;
-  el.style.fontFamily    = frame.fontFamily;
-  el.style.fontSize      = `${frame.fontSize}px`;
-  el.style.lineHeight    = `${frame.lineHeight}`;
-  el.style.fontWeight    = 'normal';
-  el.style.letterSpacing = 'normal';
-  el.style.fontStyle     = 'normal';
-
-  el.style.whiteSpace    = 'normal';
-  el.style.wordWrap      = 'break-word';
-  el.style.overflowWrap  = 'break-word';
-
-  el.style.padding       = '0';
-  el.style.margin        = '0';
-  el.style.border        = 'none';
-  el.style.boxSizing     = 'border-box';
-
-  el.style.visibility    = 'hidden';
-  el.style.pointerEvents = 'none';
-  el.style.userSelect    = 'none';
-
-  return el;
+function getMeasureContext(frame: PresentationFrame): CanvasRenderingContext2D | null {
+  if (typeof document === 'undefined') return null;
+  if (!measureCanvasCtx) {
+    const canvas = document.createElement('canvas');
+    measureCanvasCtx = canvas.getContext('2d');
+  }
+  if (measureCanvasCtx) {
+    measureCanvasCtx.font = `normal ${frame.fontSize}px ${frame.fontFamily}`;
+  }
+  return measureCanvasCtx;
 }
 
 export function renderTextToSlides(
@@ -72,7 +51,8 @@ export function renderTextToSlides(
   label: string,
   frame: PresentationFrame,
 ): TextRenderResult {
-  if (typeof document === 'undefined') {
+  const ctx = getMeasureContext(frame);
+  if (!ctx) {
     return estimateSplit(text, label, frame);
   }
 
@@ -81,22 +61,17 @@ export function renderTextToSlides(
     return singleSlide(text, label);
   }
 
-  const el = createMeasurementElement(frame);
-  document.body.appendChild(el);
-
   const lineHeightPx = frame.fontSize * frame.lineHeight;
+  const maxWidth = frame.quoteWidth;
 
-  // Greedy wrap into lines using the real DOM layout, tracking word counts per line.
+  // Greedy wrap into lines using Canvas measureText (fast, zero DOM reflows).
   const lines: string[] = [];
   const lineWordCounts: number[] = [];
   let cur = '';
   let curWords = 0;
-  let before = 0;
   for (const word of words) {
     const candidate = cur ? `${cur} ${word}` : word;
-    el.textContent = candidate;
-    const h = el.scrollHeight;
-    if (cur && h > before) {
+    if (cur && ctx.measureText(candidate).width > maxWidth) {
       lines.push(cur);
       lineWordCounts.push(curWords);
       cur = word;
@@ -105,7 +80,6 @@ export function renderTextToSlides(
       cur = candidate;
       curWords++;
     }
-    before = h;
   }
   if (cur) {
     lines.push(cur);
@@ -127,7 +101,7 @@ export function renderTextToSlides(
     const endWord = wordCursor + chunkWordCount;
     wordCursor = endWord;
 
-    const slide: TextSlide = {
+    slides.push({
       text: chunk.join(' '),
       lines: chunk,
       label,
@@ -135,11 +109,8 @@ export function renderTextToSlides(
       totalSlides,
       startWord,
       endWord,
-    };
-    slides.push(slide);
+    });
   }
-
-  document.body.removeChild(el);
 
   return { slides, requiresSplitting: totalSlides > 1 };
 }

@@ -129,30 +129,10 @@ export const AppShell: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeWorkspace, paragraphs, reading, selectReading, toggleLive, setReaderQuery, readerQuery, readerSearchResults]);
 
-  return (
-    <div className="app-shell">
-      <Header />
-
-      <div className="workspace-area">
-        {/* Workspaces — always mounted, hidden via display:none to preserve state */}
-        <div className="workspace" hidden={activeWorkspace !== 'search'}>
-          <SearchWorkspace />
-        </div>
-        <div className="workspace" hidden={activeWorkspace !== 'reader'}>
-          <ReaderWorkspace />
-        </div>
-        <div className="workspace" hidden={activeWorkspace !== 'setlist'}>
-          <SetlistWorkspace />
-        </div>
-        <div className="workspace" hidden={activeWorkspace !== 'settings'}>
-          <SettingsWorkspace />
-        </div>
-
-      </div>
-
-      {/* Global Search Bar — only shown when Search workspace is active */}
+  const headerSearchSlot = (
+    <>
       {activeWorkspace === 'search' && (
-        <div className="reader-search-zone">
+        <div className="reader-search-zone" style={{ padding: 0, borderTop: 'none', background: 'transparent' }}>
           <input
             ref={searchInputRef}
             id="globalSearchInput"
@@ -170,9 +150,8 @@ export const AppShell: React.FC = () => {
         </div>
       )}
 
-      {/* In-Reader Search Bar — only shown when Reader workspace is active */}
       {activeWorkspace === 'reader' && (
-        <div className="reader-search-zone" style={{ position: 'relative' }}>
+        <div className="reader-search-zone" style={{ position: 'relative', padding: 0, borderTop: 'none', background: 'transparent' }}>
           <input
             ref={readerInputRef}
             type="text"
@@ -210,10 +189,9 @@ export const AppShell: React.FC = () => {
             }}
             disabled={paragraphs.length === 0}
           />
-          {/* Results dropdown (floats upward) */}
           {readerSearchActive &&
             (readerSearchResults.length > 0 || paraJumpIdx < 0) && (
-              <div className="reader-search-results">
+              <div className="reader-search-results" style={{ top: '100%', bottom: 'auto', marginTop: '6px' }}>
                 {readerSearchResults.slice(0, 20).map(({ idx, para }) => {
                 const text = para.text || '';
                 const regex = buildSearchHighlightRegExp(readerQuery);
@@ -242,7 +220,6 @@ export const AppShell: React.FC = () => {
                   </div>
                 );
               })}
-              {/* Pure-number query that matches no paragraph → explain why */}
               {/^\d+$/.test(normalizeText(readerQuery.trim())) && paraJumpIdx < 0 && (
                 <div className="reader-search-empty">
                   No paragraph {readerQuery.trim()} in this message
@@ -253,6 +230,29 @@ export const AppShell: React.FC = () => {
           )}
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div className="app-shell">
+      <Header searchSlot={headerSearchSlot} />
+
+      <div className="workspace-area">
+        {/* Workspaces — always mounted, hidden via display:none to preserve state */}
+        <div className="workspace" hidden={activeWorkspace !== 'search'}>
+          <SearchWorkspace />
+        </div>
+        <div className="workspace" hidden={activeWorkspace !== 'reader'}>
+          <ReaderWorkspace />
+        </div>
+        <div className="workspace" hidden={activeWorkspace !== 'setlist'}>
+          <SetlistWorkspace />
+        </div>
+        <div className="workspace" hidden={activeWorkspace !== 'settings'}>
+          <SettingsWorkspace />
+        </div>
+
+      </div>
 
       <BottomNavigation />
 

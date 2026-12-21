@@ -3,10 +3,8 @@ import {
   PresentationTheme,
   saveQuoteFontSize,
   saveMetadataFontSize,
-  PROJECTOR_QUOTE_MIN,
-  PROJECTOR_QUOTE_MAX,
-  PROJECTOR_METADATA_MIN,
-  PROJECTOR_METADATA_MAX,
+  PROJECTOR_FONT_PRESETS,
+  ProjectorFontPresetKey,
   loadProjectorQuoteFontSize,
   loadProjectorMetadataFontSize,
   saveProjectorQuoteFontSize,
@@ -86,18 +84,12 @@ export const SettingsWorkspace: React.FC = () => {
     }
   };
 
-  const handleProjectorQuoteFontSizeChange = async (value: number) => {
-    const saved = saveProjectorQuoteFontSize(value);
-    setProjectorQuoteFontSize(saved);
-    const presentationChannel = new BroadcastChannel('presentation_channel');
-    presentationChannel.postMessage({ action: 'projectorThemeChange' });
-    presentationChannel.close();
-    await regenerateProjectorSlides();
-  };
-
-  const handleProjectorMetadataFontSizeChange = async (value: number) => {
-    const saved = saveProjectorMetadataFontSize(value);
-    setProjectorMetadataFontSize(saved);
+  const handleProjectorPresetChange = async (presetKey: ProjectorFontPresetKey) => {
+    const preset = PROJECTOR_FONT_PRESETS[presetKey];
+    const savedQuote = saveProjectorQuoteFontSize(preset.quote);
+    const savedMeta = saveProjectorMetadataFontSize(preset.metadata);
+    setProjectorQuoteFontSize(savedQuote);
+    setProjectorMetadataFontSize(savedMeta);
     const presentationChannel = new BroadcastChannel('presentation_channel');
     presentationChannel.postMessage({ action: 'projectorThemeChange' });
     presentationChannel.close();
@@ -127,135 +119,35 @@ export const SettingsWorkspace: React.FC = () => {
       <h3>Settings</h3>
       
       <div className="settings-section" style={{ marginTop: '24px' }}>
-        <h4 style={{ marginBottom: '12px', fontSize: '1.1rem', fontWeight: '600' }}>Projector Typography</h4>
-
-        {/* Projector Quote Font Size Control (50px - 100px) */}
+        <h4 style={{ marginBottom: '12px', fontSize: '1.1rem', fontWeight: '600' }}>Projector Font Size</h4>
         <div className="setting-item" style={{ marginBottom: '20px' }}>
           <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#666' }}>
-            Projector Text Font Size ({PROJECTOR_QUOTE_MIN}–{PROJECTOR_QUOTE_MAX}px)
+            Current: {projectorQuoteFontSize}px text / {projectorMetadataFontSize}px metadata
           </label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button
-              onClick={() => handleProjectorQuoteFontSizeChange(projectorQuoteFontSize - 2)}
-              disabled={projectorQuoteFontSize <= PROJECTOR_QUOTE_MIN}
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '6px',
-                border: '1px solid #ddd',
-                background: '#f5f5f5',
-                cursor: projectorQuoteFontSize <= PROJECTOR_QUOTE_MIN ? 'not-allowed' : 'pointer',
-                opacity: projectorQuoteFontSize <= PROJECTOR_QUOTE_MIN ? 0.5 : 1,
-                fontSize: '1.2rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              −
-            </button>
-            <input
-              type="number"
-              min={PROJECTOR_QUOTE_MIN}
-              max={PROJECTOR_QUOTE_MAX}
-              step="2"
-              value={projectorQuoteFontSize}
-              onChange={(e) => handleProjectorQuoteFontSizeChange(parseInt(e.target.value, 10) || PROJECTOR_QUOTE_MIN)}
-              style={{
-                width: '70px',
-                height: '36px',
-                textAlign: 'center',
-                borderRadius: '6px',
-                border: '1px solid #ddd',
-                fontSize: '1rem',
-                padding: '0 8px'
-              }}
-            />
-            <button
-              onClick={() => handleProjectorQuoteFontSizeChange(projectorQuoteFontSize + 2)}
-              disabled={projectorQuoteFontSize >= PROJECTOR_QUOTE_MAX}
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '6px',
-                border: '1px solid #ddd',
-                background: '#f5f5f5',
-                cursor: projectorQuoteFontSize >= PROJECTOR_QUOTE_MAX ? 'not-allowed' : 'pointer',
-                opacity: projectorQuoteFontSize >= PROJECTOR_QUOTE_MAX ? 0.5 : 1,
-                fontSize: '1.2rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              +
-            </button>
-            <span style={{ marginLeft: '8px', fontSize: '0.9rem', color: '#666' }}>px</span>
-          </div>
-        </div>
-
-        {/* Projector Metadata Font Size Control (52px - 100px) */}
-        <div className="setting-item" style={{ marginBottom: '20px' }}>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#666' }}>
-            Projector Metadata Font Size ({PROJECTOR_METADATA_MIN}–{PROJECTOR_METADATA_MAX}px)
-          </label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button
-              onClick={() => handleProjectorMetadataFontSizeChange(projectorMetadataFontSize - 2)}
-              disabled={projectorMetadataFontSize <= PROJECTOR_METADATA_MIN}
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '6px',
-                border: '1px solid #ddd',
-                background: '#f5f5f5',
-                cursor: projectorMetadataFontSize <= PROJECTOR_METADATA_MIN ? 'not-allowed' : 'pointer',
-                opacity: projectorMetadataFontSize <= PROJECTOR_METADATA_MIN ? 0.5 : 1,
-                fontSize: '1.2rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              −
-            </button>
-            <input
-              type="number"
-              min={PROJECTOR_METADATA_MIN}
-              max={PROJECTOR_METADATA_MAX}
-              step="2"
-              value={projectorMetadataFontSize}
-              onChange={(e) => handleProjectorMetadataFontSizeChange(parseInt(e.target.value, 10) || PROJECTOR_METADATA_MIN)}
-              style={{
-                width: '70px',
-                height: '36px',
-                textAlign: 'center',
-                borderRadius: '6px',
-                border: '1px solid #ddd',
-                fontSize: '1rem',
-                padding: '0 8px'
-              }}
-            />
-            <button
-              onClick={() => handleProjectorMetadataFontSizeChange(projectorMetadataFontSize + 2)}
-              disabled={projectorMetadataFontSize >= PROJECTOR_METADATA_MAX}
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '6px',
-                border: '1px solid #ddd',
-                background: '#f5f5f5',
-                cursor: projectorMetadataFontSize >= PROJECTOR_METADATA_MAX ? 'not-allowed' : 'pointer',
-                opacity: projectorMetadataFontSize >= PROJECTOR_METADATA_MAX ? 0.5 : 1,
-                fontSize: '1.2rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              +
-            </button>
-            <span style={{ marginLeft: '8px', fontSize: '0.9rem', color: '#666' }}>px</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {(Object.keys(PROJECTOR_FONT_PRESETS) as ProjectorFontPresetKey[]).map((key) => {
+              const preset = PROJECTOR_FONT_PRESETS[key];
+              const isSelected =
+                projectorQuoteFontSize === preset.quote &&
+                projectorMetadataFontSize === preset.metadata;
+              return (
+                <button
+                  key={key}
+                  onClick={() => handleProjectorPresetChange(key)}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '6px',
+                    border: isSelected ? '1px solid #22c55e' : '1px solid #ddd',
+                    background: isSelected ? 'rgba(34, 197, 94, 0.14)' : '#f5f5f5',
+                    cursor: 'pointer',
+                    fontSize: '0.9rem',
+                    fontWeight: isSelected ? 600 : 400,
+                  }}
+                >
+                  {preset.label} ({preset.quote}px / {preset.metadata}px)
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
