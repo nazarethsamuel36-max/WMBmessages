@@ -12,7 +12,6 @@ const TABS: Tab[] = [
   { id: 'search',   icon: '⌕',  label: 'Search'  },
   { id: 'reader',   icon: '📖', label: 'Reader'  },
   { id: 'setlist',  icon: '📋', label: 'List' },
-  { id: 'settings', icon: '⚙',  label: 'Settings' },
 ];
 
 export const BottomNavigation: React.FC = () => {

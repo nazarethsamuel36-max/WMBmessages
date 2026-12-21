@@ -5,7 +5,6 @@ import { BottomNavigation } from '../layout/BottomNavigation';
 import { SearchWorkspace } from '../../workspaces/SearchWorkspace';
 import { ReaderWorkspace } from '../../workspaces/ReaderWorkspace';
 import { SetlistWorkspace } from '../../workspaces/SetlistWorkspace';
-import { SettingsWorkspace } from '../../workspaces/SettingsWorkspace';
 import { normalizeText, buildSearchHighlightRegExp } from '../../utils/textNormalizer';
 import { getControllerSlides } from '../../parser/sermonParser';
 
@@ -130,10 +129,16 @@ export const AppShell: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeWorkspace, paragraphs, reading, selectReading, toggleLive, setReaderQuery, readerQuery, readerSearchResults]);
 
-  const headerSearchSlot = (
-    <>
+  return (
+    <div className="app-shell">
+      <Header />
+
+      {/* Global Search Bar — directly below header when Search workspace is active */}
       {activeWorkspace === 'search' && (
-        <div className="reader-search-zone" style={{ padding: 0, borderTop: 'none', background: 'transparent' }}>
+        <div
+          className="reader-search-zone"
+          style={{ borderTop: 'none', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}
+        >
           <input
             ref={searchInputRef}
             id="globalSearchInput"
@@ -151,8 +156,12 @@ export const AppShell: React.FC = () => {
         </div>
       )}
 
+      {/* In-Reader Search Bar — directly below header when Reader workspace is active */}
       {activeWorkspace === 'reader' && (
-        <div className="reader-search-zone" style={{ position: 'relative', padding: 0, borderTop: 'none', background: 'transparent' }}>
+        <div
+          className="reader-search-zone"
+          style={{ position: 'relative', borderTop: 'none', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}
+        >
           <input
             ref={readerInputRef}
             type="text"
@@ -190,9 +199,10 @@ export const AppShell: React.FC = () => {
             }}
             disabled={paragraphs.length === 0}
           />
+          {/* Results dropdown (opens downward below the search bar) */}
           {readerSearchActive &&
             (readerSearchResults.length > 0 || paraJumpIdx < 0) && (
-              <div className="reader-search-results" style={{ top: '100%', bottom: 'auto', marginTop: '6px' }}>
+              <div className="reader-search-results" style={{ top: '100%', bottom: 'auto', marginTop: '4px' }}>
                 {readerSearchResults.slice(0, 20).map(({ idx, para }) => {
                 const text = para.text || '';
                 const regex = buildSearchHighlightRegExp(readerQuery);
@@ -221,6 +231,7 @@ export const AppShell: React.FC = () => {
                   </div>
                 );
               })}
+              {/* Pure-number query that matches no paragraph → explain why */}
               {/^\d+$/.test(normalizeText(readerQuery.trim())) && paraJumpIdx < 0 && (
                 <div className="reader-search-empty">
                   No paragraph {readerQuery.trim()} in this message
@@ -231,12 +242,6 @@ export const AppShell: React.FC = () => {
           )}
         </div>
       )}
-    </>
-  );
-
-  return (
-    <div className="app-shell">
-      <Header searchSlot={headerSearchSlot} />
 
       <div className="workspace-area">
         {/* Workspaces — always mounted, hidden via display:none to preserve state */}
@@ -248,9 +253,6 @@ export const AppShell: React.FC = () => {
         </div>
         <div className="workspace" hidden={activeWorkspace !== 'setlist'}>
           <SetlistWorkspace />
-        </div>
-        <div className="workspace" hidden={activeWorkspace !== 'settings'}>
-          <SettingsWorkspace />
         </div>
 
       </div>

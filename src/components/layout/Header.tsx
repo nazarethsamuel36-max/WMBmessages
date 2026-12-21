@@ -1,11 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 
-interface HeaderProps {
-  searchSlot?: React.ReactNode;
-}
-
-export const Header: React.FC<HeaderProps> = ({ searchSlot }) => {
+export const Header: React.FC = () => {
   const { state, addToSetlist } = useApp();
   const { activeWorkspace, messages, currentMessageIndex, isLive, live, reading, paragraphs, setlist } = state;
 
@@ -31,7 +27,6 @@ export const Header: React.FC<HeaderProps> = ({ searchSlot }) => {
           </>
         )}
       </div>
-      {searchSlot && <div className="header-search-slot" style={{ flex: 1, maxWidth: '460px', margin: '0 12px' }}>{searchSlot}</div>}
       <div className="header-right">
         {canAddToList && (
           <button
