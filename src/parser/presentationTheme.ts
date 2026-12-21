@@ -192,6 +192,47 @@ export function saveMetadataFontSize(size: number): void {
   }
 }
 
+export const PROJECTOR_QUOTE_MIN = 50;
+export const PROJECTOR_QUOTE_MAX = 100;
+export const PROJECTOR_METADATA_MIN = 52;
+export const PROJECTOR_METADATA_MAX = 100;
+
+export function clampProjectorQuoteFontSize(size: number): number {
+  return Math.min(PROJECTOR_QUOTE_MAX, Math.max(PROJECTOR_QUOTE_MIN, Math.round(size || PROJECTOR_QUOTE_MIN)));
+}
+
+export function clampProjectorMetadataFontSize(size: number): number {
+  return Math.min(PROJECTOR_METADATA_MAX, Math.max(PROJECTOR_METADATA_MIN, Math.round(size || PROJECTOR_METADATA_MIN)));
+}
+
+export function loadProjectorQuoteFontSize(): number {
+  if (typeof window === 'undefined') return PROJECTOR_QUOTE_MIN;
+  const raw = localStorage.getItem('projectorQuoteFontSize');
+  return raw ? clampProjectorQuoteFontSize(parseInt(raw, 10)) : PROJECTOR_QUOTE_MIN;
+}
+
+export function loadProjectorMetadataFontSize(): number {
+  if (typeof window === 'undefined') return PROJECTOR_METADATA_MIN;
+  const raw = localStorage.getItem('projectorMetadataFontSize');
+  return raw ? clampProjectorMetadataFontSize(parseInt(raw, 10)) : PROJECTOR_METADATA_MIN;
+}
+
+export function saveProjectorQuoteFontSize(size: number): number {
+  const clamped = clampProjectorQuoteFontSize(size);
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('projectorQuoteFontSize', clamped.toString());
+  }
+  return clamped;
+}
+
+export function saveProjectorMetadataFontSize(size: number): number {
+  const clamped = clampProjectorMetadataFontSize(size);
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('projectorMetadataFontSize', clamped.toString());
+  }
+  return clamped;
+}
+
 /**
  * Derived layout calculations based on theme
  * These are computed at runtime to ensure consistency
@@ -277,12 +318,16 @@ export function buildLowerThirdFrame(res?: TargetResolution): PresentationFrame 
 export function buildProjectorFrame(res?: TargetResolution): PresentationFrame {
   const clamped = clampResolution(res ?? loadDisplaySettings().projector);
   const horizontalPadding = 240; // 120px left + 120px right
-  const verticalChrome = 300;    // header reference bar + bottom padding
+  const metadataFontSize = loadProjectorMetadataFontSize();
+  const quoteFontSize = loadProjectorQuoteFontSize();
+  // Stage top/bottom padding (104) + metadata bar (fontSize*1.1 + 26) + quote container padding (48) + footer (36)
+  const metadataBarHeight = Math.ceil(metadataFontSize * 1.1) + 26;
+  const verticalChrome = 104 + metadataBarHeight + 48 + 36;
   return {
     quoteWidth: Math.max(1680, clamped.width - horizontalPadding),
-    quoteHeight: Math.max(780, clamped.height - verticalChrome),
+    quoteHeight: Math.max(130, clamped.height - verticalChrome),
     fontFamily: PresentationTheme.fontFamily.quote,
-    fontSize: PresentationTheme.quote.fontSize,
+    fontSize: quoteFontSize,
     lineHeight: PresentationTheme.quote.lineHeight,
   };
 }

@@ -178,6 +178,7 @@ interface AppContextValue {
   selectReading: (pi: number, si: number) => void;
   toggleLive: (pi: number, si?: number) => void;
   regenerateSlides: () => Promise<void>;
+  regenerateProjectorSlides: () => Promise<void>;
   addToSetlist: (pi: number) => void;
   removeFromSetlist: (idx: number) => void;
   setReaderQuery: (q: string) => void;
@@ -274,6 +275,42 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     if (currentReading.paragraphIndex < parsed.paragraphs.length) {
       dispatch({ type: 'SET_READING', payload: currentReading });
+    }
+  }, []);
+
+  // Regenerate only projector slides for the current message (leaves Lower Thirds untouched)
+  const regenerateProjectorSlides = useCallback(async () => {
+    const current = stateRef.current;
+    if (current.currentMessageIndex === -1 || !current.presentationData) return;
+
+    const settings = loadDisplaySettings();
+    const projectorFrame = buildProjectorFrame(settings.projector);
+    const meta = current.presentationData.metadata;
+
+    const updatedParagraphs = current.paragraphs.map((p) => ({
+      ...p,
+      projectorSlides: createSlides(p, projectorFrame, meta),
+    }));
+    const updatedData: SermonData = {
+      ...current.presentationData,
+      paragraphs: updatedParagraphs,
+    };
+
+    const currentReading = current.reading;
+    dispatch({
+      type: 'SET_MESSAGE',
+      payload: { index: current.currentMessageIndex, paragraphs: updatedParagraphs, data: updatedData },
+    });
+    if (currentReading.paragraphIndex >= 0 && currentReading.paragraphIndex < updatedParagraphs.length) {
+      dispatch({ type: 'SET_READING', payload: currentReading });
+    }
+
+    if (current.isLive && current.live.messageIndex === current.currentMessageIndex) {
+      broadcastLiveSlide(
+        { ...current, paragraphs: updatedParagraphs, presentationData: updatedData },
+        current.live.paragraphIndex,
+        current.live.slideIndex
+      );
     }
   }, []);
 
@@ -404,6 +441,7 @@ export const AppContextProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       selectReading,
       toggleLive,
       regenerateSlides,
+      regenerateProjectorSlides,
       addToSetlist,
       removeFromSetlist,
       setReaderQuery,

@@ -5,6 +5,7 @@ import { BottomNavigation } from '../layout/BottomNavigation';
 import { SearchWorkspace } from '../../workspaces/SearchWorkspace';
 import { ReaderWorkspace } from '../../workspaces/ReaderWorkspace';
 import { SetlistWorkspace } from '../../workspaces/SetlistWorkspace';
+import { SettingsWorkspace } from '../../workspaces/SettingsWorkspace';
 import { normalizeText, buildSearchHighlightRegExp } from '../../utils/textNormalizer';
 
 export const AppShell: React.FC = () => {
@@ -142,6 +143,9 @@ export const AppShell: React.FC = () => {
         </div>
         <div className="workspace" hidden={activeWorkspace !== 'setlist'}>
           <SetlistWorkspace />
+        </div>
+        <div className="workspace" hidden={activeWorkspace !== 'settings'}>
+          <SettingsWorkspace />
         </div>
 
       </div>

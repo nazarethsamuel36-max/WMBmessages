@@ -1,14 +1,19 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { Slide, TargetResolution } from '../types';
-import { PresentationTheme, loadDisplaySettings } from '../parser/presentationTheme';
+import {
+  PresentationTheme,
+  loadDisplaySettings,
+  loadProjectorQuoteFontSize,
+  loadProjectorMetadataFontSize,
+} from '../parser/presentationTheme';
 
 export const ProjectorPage: React.FC = () => {
   const [activeSlide, setActiveSlide] = useState<Slide | null>(null);
   const [isActive, setIsActive] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [stageRes, setStageRes] = useState<TargetResolution>(() => loadDisplaySettings().projector);
-  const [fontSize, setFontSize] = useState<number>(() => PresentationTheme.quote.fontSize);
-  const [metadataFontSize, setMetadataFontSize] = useState<number>(() => PresentationTheme.metadata.fontSize);
+  const [fontSize, setFontSize] = useState<number>(() => loadProjectorQuoteFontSize());
+  const [metadataFontSize, setMetadataFontSize] = useState<number>(() => loadProjectorMetadataFontSize());
   const [viewport, setViewport] = useState<{ w: number; h: number }>(() =>
     typeof window !== 'undefined'
       ? { w: window.innerWidth, h: window.innerHeight }
@@ -65,10 +70,11 @@ export const ProjectorPage: React.FC = () => {
           setIsActive(false);
           break;
         case 'themeChange':
+        case 'projectorThemeChange':
         case 'displaySettingsChange':
           setStageRes(loadDisplaySettings().projector);
-          setFontSize(Number(localStorage.getItem('quoteFontSize')) || PresentationTheme.quote.fontSize);
-          setMetadataFontSize(Number(localStorage.getItem('metadataFontSize')) || PresentationTheme.metadata.fontSize);
+          setFontSize(loadProjectorQuoteFontSize());
+          setMetadataFontSize(loadProjectorMetadataFontSize());
           break;
         default:
           break;
